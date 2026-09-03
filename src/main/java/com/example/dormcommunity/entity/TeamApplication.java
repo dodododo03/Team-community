@@ -1,0 +1,41 @@
+package com.example.dormcommunity.entity;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.boot.jdbc.autoconfigure.JdbcProperties;
+
+@Entity
+@Getter @Setter
+@NoArgsConstructor
+@Table(name = "team_applications")
+public class TeamApplication {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_post_id")
+    private TeamPost teamPost; //지원한 모집글
+
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User applicant; //지원자
+
+    // 잘못된 예
+     // @ManyToOne
+    // @JoinColumn(name = "user_id")
+    // private String message;
+
+    // 올바른 예 (어노테이션 없이 타입만 선언)
+    private String message; //지원 한마디 각오
+
+    @Enumerated(EnumType.STRING)
+    private ApplicationStatus status = ApplicationStatus.PENDING; // PENDING(대기중), ACCEPTED(수락됨), REJECTED(거절됨)
+
+    public enum ApplicationStatus{
+        PENDING, ACCEPTED, REJECTED
+    }
+}
