@@ -20,7 +20,7 @@ public class TeamPostService {
 
     //1. 게시글 작성
     @Transactional
-    public Long createPost(TeamPostCreateRequestDto requestDto){
+    public Long createPost(TeamPostCreateRequestDto requestDto) {
         TeamPost teamPost = TeamPost.builder()
                 .title(requestDto.getTitle()) // 글 제목
                 .lectureName(requestDto.getLectureName()) //전공 강의명
@@ -33,24 +33,50 @@ public class TeamPostService {
 
 
     }
+
     //2. 전체 게시글 조회
-    public  List<TeamPostResponseDto> getAllPosts(){
+    public List<TeamPostResponseDto> getAllPosts() {
 
         return teamPostRepository.findAll().stream()
                 .map(TeamPostResponseDto::new)
                 .collect(Collectors.toList());
     }
+
     //3. 특정 수업 이름으로 게시글 검색
-    public List<TeamPostResponseDto> searchByLentureName(String lectureName){
+    public List<TeamPostResponseDto> searchByLentureName(String lectureName) {
 
         return teamPostRepository.findByLectureNameContaining(lectureName).stream()
                 .map(TeamPostResponseDto::new)
                 .collect(Collectors.toList());
     }
 
+    // 4. 게시글 상세 조회
+    public TeamPostResponseDto getPostById(Long id) {
+        TeamPost post = teamPostRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다. id=" + id));
+        return new TeamPostResponseDto(post);
+    }
+
+    //5. 게시글 구성
+    @Transactional
+    public Long updatePost(Long id, TeamPostCreateRequestDto requestDto) {
+        TeamPost post = teamPostRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다."));
+
+        post.update(requestDto.getTitle(), requestDto.getContent(), requestDto.getLectureName(), requestDto.getMaxMembers());
+
+        return id;
 
 
     }
 
+    //6. 게시글 삭제
+    public  void deletePost(Long id){
+        TeamPost post = teamPostRepository.findById(id)
+                .orElseThrow(()-> new IllegalArgumentException("해당 게시글이 존재하지 않습니다."));
+
+        teamPostRepository.delete(post);
+    }
+}
 
 

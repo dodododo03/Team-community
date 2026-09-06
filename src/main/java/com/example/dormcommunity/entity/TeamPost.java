@@ -52,4 +52,12 @@ public class TeamPost {
         this.maxMembers =maxMembers;
     }
 
+    public void update(String title, String content, String lectureName, int maxMembers) {
+
+        this.title = title;
+        this.content =content;
+        this.lectureName = lectureName;
+        this.maxMembers = maxMembers;
+    }
+
 }

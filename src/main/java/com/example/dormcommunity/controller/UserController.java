@@ -19,12 +19,14 @@ import java.util.Optional;
 public class UserController {
     private  final UserService userService;
 
+    //1. 회원가입
     @PostMapping("/join")
     public ResponseEntity<Long> join(@RequestBody UserJoinRequestDto requestDto){
         Long savedId = userService.join(requestDto);
                 return ResponseEntity.ok(savedId);
 
     }
+    //2. 로그인
     @PostMapping("/login")
     public ResponseEntity<Long> login(@RequestBody UserLoginRequestDto requestDto) {
         Long userId = userService.login(requestDto);

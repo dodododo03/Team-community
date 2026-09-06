@@ -37,4 +37,26 @@ public class TeamPostController {
         List<TeamPostResponseDto> posts = teamPostService.searchByLentureName(lectureName);
         return ResponseEntity.ok(posts);
     }
+
+    //4. 게시글 상세 조회 API(GET: api/post/{id})
+    @GetMapping("/{id}")
+    public ResponseEntity<TeamPostResponseDto> getPostById(@PathVariable("id") Long id) {
+        TeamPostResponseDto responseDto = teamPostService.getPostById(id);
+        return ResponseEntity.ok(responseDto);
+    }
+
+    //5. 게시글 수정 API(PUT: api/posts/{id})
+    @PutMapping("/{id}")
+    public ResponseEntity<Long> updatePost(@PathVariable("id") Long id, @RequestBody TeamPostCreateRequestDto requestDto) {
+        Long updatedId = teamPostService.updatePost(id, requestDto);
+        return ResponseEntity.ok(updatedId);
+    }
+
+    //6. 게시글 삭제 API (DELETE: api/posts/{id})
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletePost(@PathVariable("id") Long id) {
+        teamPostService.deletePost(id);
+        return ResponseEntity.ok().build();
+
+    }
 }
