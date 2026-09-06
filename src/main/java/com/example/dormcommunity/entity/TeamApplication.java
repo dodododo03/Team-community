@@ -25,7 +25,7 @@ public class TeamApplication {
     private User applicant; //지원자
 
     // 잘못된 예
-     // @ManyToOne
+    // @ManyToOne
     // @JoinColumn(name = "user_id")
     // private String message;
 
@@ -33,7 +33,8 @@ public class TeamApplication {
     private String message; //지원 한마디 각오
 
     @Enumerated(EnumType.STRING)
-    private ApplicationStatus status = ApplicationStatus.PENDING; // PENDING(대기중), ACCEPTED(수락됨), REJECTED(거절됨)
+    private ApplicationStatus status = ApplicationStatus.PENDING;
+    // PENDING(대기중), ACCEPTED(수락됨), REJECTED(거절됨)
 
     public enum ApplicationStatus{
         PENDING, ACCEPTED, REJECTED
