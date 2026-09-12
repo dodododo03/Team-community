@@ -36,6 +36,14 @@ public class TeamApplication {
     private ApplicationStatus status = ApplicationStatus.PENDING;
     // PENDING(대기중), ACCEPTED(수락됨), REJECTED(거절됨)
 
+    // 편의상 추가해두면 좋은 생성자
+    public TeamApplication(TeamPost teamPost, User applicant, String message) {
+        this.teamPost = teamPost;
+        this.applicant = applicant;
+        this.message = message;
+        this.status = ApplicationStatus.PENDING;
+    }
+
     public enum ApplicationStatus{
         PENDING, ACCEPTED, REJECTED
     }

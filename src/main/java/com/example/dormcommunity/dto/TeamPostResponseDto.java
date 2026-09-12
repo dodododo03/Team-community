@@ -5,11 +5,11 @@ import lombok.Getter;
 
 @Getter
 public class TeamPostResponseDto {
+    private final String content;
     private  Long id;
     private  String title;
-    private  String lectureName;
-    private  String content;
-    private  String author;
+    private  String lectureName; //전공 강의명
+    private  String author; // 작성자
     private  int maxMembers;
     private  String authorName; //작성자 이름 또는 학번
 
