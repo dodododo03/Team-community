@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>팀플 커뮤니티 - 팀 모집 게시판</title>
+  <style>
+    :root{
+    --accent: #5B5FEF;
+    --accent-soft: #EEF0FF;
+    --text-main: #1B1D2B;
+    --text-muted: #8A8DA3;
+    --border: #E4E5EE;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Pretendard','Apple SD Gothic Neo','Segoe UI',system-ui,sans-serif;
+    background:
+        radial-gradient(circle at 15% 0%, #EEF0FF 0%, transparent 40%),
+        radial-gradient(circle at 90% 15%, #F2FBFA 0%, transparent 40%),
+        #FAFAFC;
+    color:var(--text-main);
+    padding:48px 24px 80px;
+}
+
+.container{
+    max-width:720px;
+    margin:0 auto;
+    background:#FFFFFF;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:32px 34px 12px;
+    box-shadow: 0 20px 40px -28px rgba(27,29,43,0.18);
+}
+
+h2{
+    margin:0 0 22px;
+    font-size:19px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+}
+
+.post-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+}
+
+.post-item{
+    padding:18px 4px;
+    border-bottom:1px solid var(--border);
+}
+.post-item:last-child{
+    border-bottom:none;
+}
+
+.post-title{
+    font-size:15px;
+    font-weight:600;
+    color:var(--text-main);
+    text-decoration:none;
+}
+.post-title:hover{
+    color:var(--accent);
+}
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>팀원 모집 게시판</h2>
+
+  <ul class="post-list" id="postList">
+    <!-- 자바스크립트로 백엔드 API 데이터를 불러와서 채웁니다 -->
+  </ul>
+</div>
+
+<script>
+  async function fetchPosts() {
+      try {
+          const response = await fetch('/api/posts'); // 팀 모집글 전체 조회 API
+          if (response.ok) {
+              const posts = await response.json();
+              const postList = document.getElementById('postList');
+              postList.innerHTML = '';
+
+              posts.forEach(post => {
+                  const li = document.createElement('li');
+                  li.className = 'post-item';
+                  li.innerHTML = `
+                      <div>
+                          <a href="#" class="post-title">${post.title}</a>
+                          <p style="margin: 5px 0 0; color: #666; font-size: 14px;">작성자: ${post.author}</p>
+                      </div>
+                  `;
+                  postList.appendChild(li);
+              });
+          } else {
+              alert('게시글을 불러오는데 실패했습니다.');
+          }
+      } catch (error) {
+          console.error('Error:', error);
+      }
+  }
+
+  fetchPosts();
+</script>
+
+</body>
+</html>

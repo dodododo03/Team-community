@@ -8,6 +8,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 
+//1. 회원 가입
 public class UserJoinRequestDto {
     private String studentId; //학번
     private String password; // 비밀번호
