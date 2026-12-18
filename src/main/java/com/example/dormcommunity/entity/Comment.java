@@ -26,7 +26,4 @@ public class Comment {
         this.author = author;
         this.teamPost = teamPost;
     }
-
-    public Comment(Object content, Object author) {
-    }
 }

@@ -1,10 +1,16 @@
+
+
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/새로만들DB이름?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: # 본인 MySQL 비밀번호
+    url: jdbc:mysql://localhost:3307/team_community?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root          # 본인의 DB 아이디
+    password: # 본인의 DB 비밀번호(비밀번호 없음)
     driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
-      ddl-auto: update # 테이블을 새로 밀고 시작하고 싶다면 create 로 변경 가능
+      ddl-auto: update      # 혹은 validate (직접 스키마를 만들었을 때 안전)
     show-sql: true
+    properties:
+      hibernate:
+        format_sql: true

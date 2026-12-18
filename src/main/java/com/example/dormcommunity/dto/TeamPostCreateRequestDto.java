@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 //DTO 클래스 생성 (요청 및 응답용)
-@Getter
+@Getter //접근 제어자
 @NoArgsConstructor
 public class TeamPostCreateRequestDto {
     private String title;

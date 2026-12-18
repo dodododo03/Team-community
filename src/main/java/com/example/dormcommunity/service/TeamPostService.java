@@ -3,6 +3,8 @@ package com.example.dormcommunity.service;
 import com.example.dormcommunity.dto.TeamPostCreateRequestDto;
 import com.example.dormcommunity.dto.TeamPostResponseDto;
 import com.example.dormcommunity.entity.TeamPost;
+import com.example.dormcommunity.repository.CommentRepository;
+import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,8 @@ import java.util.stream.Collectors;
 
 public class TeamPostService {
     private final TeamPostRepository teamPostRepository;
+    private final CommentRepository commentRepository;
+    private final TeamApplicationRepository teamApplicationRepository;
 
     //1. 게시글 작성
     @Transactional
@@ -26,6 +30,7 @@ public class TeamPostService {
                 .lectureName(requestDto.getLectureName()) //전공 강의명
                 .content(requestDto.getContent()) // 글 내용 작성
                 .maxMembers(requestDto.getMaxMembers()) //최대 인원
+                .author(requestDto.getAuthor()) //작성자
                 .build();
 
         TeamPost savedPost = teamPostRepository.save(teamPost);
@@ -70,11 +75,14 @@ public class TeamPostService {
 
     }
 
-    //6. 게시글 삭제
-    public  void deletePost(Long id){
+    //6. 게시글 삭제 (댓글, 지원서를 먼저 지워야 외래키 제약에 걸리지 않음)
+    @Transactional
+    public void deletePost(Long id){
         TeamPost post = teamPostRepository.findById(id)
                 .orElseThrow(()-> new IllegalArgumentException("해당 게시글이 존재하지 않습니다."));
 
+        commentRepository.deleteByTeamPostId(id);
+        teamApplicationRepository.deleteByTeamPostId(id);
         teamPostRepository.delete(post);
     }
 }

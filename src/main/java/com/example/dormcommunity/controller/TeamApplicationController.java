@@ -23,7 +23,8 @@ public class TeamApplicationController {
         return ResponseEntity.ok(appId);
     }
 
-    //2. 게시글별 지원자 목록 조회(GET :/api/posts/{postId}/ applications)
+    //2. 게시글별 지원자 목록 조회(GET :/api/posts/{postId}/applications)
+    @GetMapping("/api/posts/{postId}/applications")
     public ResponseEntity<List<TeamApplicationResponseDto>> getApplications(@PathVariable("postId") Long postId) {
         List<TeamApplicationResponseDto> apps = applicationService.getApplications(postId);
         return ResponseEntity.ok(apps);

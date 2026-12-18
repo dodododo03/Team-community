@@ -23,7 +23,8 @@ public class TeamPostResponseDto {
         this.maxMembers = teamPost.getMaxMembers(); // 최대 멤버
 
         // author(User)가 null이 아닐 때 이름을 가져옴.
-        this.authorName = teamPost.getAuthor() !=null ? teamPost.getAuthor() : "알 수 없음";
+        this.author = teamPost.getAuthor() != null ? teamPost.getAuthor() : "알 수 없음";
+        this.authorName = this.author;
 
     }
 }

@@ -25,7 +25,7 @@ public class CommentService {
     public Long createComment(Long postId, CommentRequestDto requestDto) {
         TeamPost post = teamPostRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다!"));
-        Comment comment = new Comment(requestDto.getContent(), requestDto.getAuthor());
+        Comment comment = new Comment(requestDto.getContent(), requestDto.getAuthor(), post);
         Comment saveComment = commentRepository.save(comment);
         return saveComment.getId();
     }
