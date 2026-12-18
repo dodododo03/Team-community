@@ -2,6 +2,7 @@ package com.example.dormcommunity.exception;
 
 import com.example.dormcommunity.dto.ErrorResponseDto;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -72,6 +73,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponseDto> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         return build(HttpStatus.BAD_REQUEST, "잘못된 값입니다: " + e.getName() + "=" + e.getValue());
+    }
+
+    // 409: DB 제약조건 충돌 (예: 같은 요청이 동시에 두 번 들어와 중복 저장이 시도됨)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseDto> handleDataIntegrity(DataIntegrityViolationException e) {
+        log.warn("DB 제약조건 위반: {}", e.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "이미 처리된 요청이거나 다른 데이터와 충돌합니다.");
     }
 
     // 그 밖의 모든 예외

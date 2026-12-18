@@ -1,6 +1,7 @@
 package com.example.dormcommunity.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -23,6 +24,9 @@ public class Comment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "team_post_id")
     private TeamPost teamPost;
+
+    private LocalDateTime createdAt = LocalDateTime.now(); // 작성 시각
+
 
     public Comment(String content, User writer, TeamPost teamPost) {
         this.content = content;

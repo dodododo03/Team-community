@@ -1,6 +1,7 @@
 package com.example.dormcommunity.api;
 
 import com.example.dormcommunity.entity.User;
+import com.example.dormcommunity.repository.BookmarkRepository;
 import com.example.dormcommunity.repository.CommentRepository;
 import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
@@ -34,9 +35,11 @@ class ApiIntegrationTest {
     @Autowired CommentRepository commentRepository;
     @Autowired TeamApplicationRepository teamApplicationRepository;
     @Autowired UserRepository userRepository;
+    @Autowired BookmarkRepository bookmarkRepository;
 
     @BeforeEach
     void cleanUp() {
+        bookmarkRepository.deleteAll();
         commentRepository.deleteAll();
         teamApplicationRepository.deleteAll();
         teamPostRepository.deleteAll();
@@ -70,7 +73,7 @@ class ApiIntegrationTest {
 
     private Long createPost(MockHttpSession session, String title) throws Exception {
         String body = """
-                {"title":"%s","content":"같이 프로젝트 하실 분","maxMembers":4,"lectureName":"자료구조"}
+                {"category":"TEAM_PROJECT","title":"%s","content":"같이 프로젝트 하실 분","maxMembers":4,"lectureName":"자료구조"}
                 """.formatted(title);
         String id = mockMvc.perform(post("/api/posts").session(session)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -142,7 +145,7 @@ class ApiIntegrationTest {
         joinUser("20260004", "홍길동");
 
         mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentId\":\"20260004\",\"password\":\"pw\",\"username\":\"김철수\"}"))
+                        .content("{\"studentId\":\"20260004\",\"password\":\"pw5678\",\"username\":\"김철수\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("이미 존재하는 학번입니다."));
     }
@@ -156,7 +159,7 @@ class ApiIntegrationTest {
         Long postId = createPost(writer, "자료구조 팀원 모집");
 
         mockMvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"t\",\"content\":\"c\",\"maxMembers\":4,\"lectureName\":\"l\"}"))
+                        .content("{\"category\":\"STUDY\",\"title\":\"t\",\"content\":\"c\",\"maxMembers\":4,\"lectureName\":\"l\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/posts/{postId}/comments", postId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"댓글\"}"))
@@ -174,7 +177,7 @@ class ApiIntegrationTest {
 
         // 요청에 author 를 넣어도 무시되고 로그인한 유저가 작성자가 됨
         String id = mockMvc.perform(post("/api/posts").session(session).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"제목\",\"content\":\"내용\",\"maxMembers\":4,\"lectureName\":\"자료구조\",\"author\":\"사칭\"}"))
+                        .content("{\"category\":\"STUDY\",\"title\":\"제목\",\"content\":\"내용\",\"maxMembers\":4,\"lectureName\":\"자료구조\",\"author\":\"사칭\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -202,7 +205,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$", hasSize(0)));
 
         String update = """
-                {"title":"수정된 제목","content":"수정된 내용","maxMembers":5,"lectureName":"알고리즘"}
+                {"category":"STUDY","title":"수정된 제목","content":"수정된 내용","maxMembers":5,"lectureName":"알고리즘"}
                 """;
         mockMvc.perform(put("/api/posts/{id}", postId).session(writer)
                         .contentType(MediaType.APPLICATION_JSON).content(update))
@@ -222,7 +225,7 @@ class ApiIntegrationTest {
         Long postId = createPost(writer, "자료구조 팀원 모집");
 
         mockMvc.perform(put("/api/posts/{id}", postId).session(other).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"해킹\",\"content\":\"c\",\"maxMembers\":4,\"lectureName\":\"l\"}"))
+                        .content("{\"category\":\"STUDY\",\"title\":\"해킹\",\"content\":\"c\",\"maxMembers\":4,\"lectureName\":\"l\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("본인이 작성한 글만 수정할 수 있습니다."));
         mockMvc.perform(delete("/api/posts/{id}", postId).session(other))
@@ -384,17 +387,208 @@ class ApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // ===== gatherly 화면 연동으로 추가된 기능 =====
+
+    @Test
+    @DisplayName("카테고리·일정·장소·마감일이 저장되고, 수업명은 비워둘 수 있다")
+    void createPostWithGatherlyFields() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260060", "김철수");
+        String id = mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"category":"HOBBY","title":"한강 러닝","content":"","schedule":"토 10:00",
+                                 "place":"망원 한강공원","deadline":"2099-12-31","maxMembers":10}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get("/api/posts/{id}", id))
+                .andExpect(jsonPath("$.category").value("HOBBY"))
+                .andExpect(jsonPath("$.categoryLabel").value("취미·친목"))
+                .andExpect(jsonPath("$.schedule").value("토 10:00"))
+                .andExpect(jsonPath("$.place").value("망원 한강공원"))
+                .andExpect(jsonPath("$.deadline").value("2099-12-31"))
+                .andExpect(jsonPath("$.lectureName").doesNotExist())
+                .andExpect(jsonPath("$.content").value("아직 소개를 작성하지 않았어요. 함께 채워가요."))
+                .andExpect(jsonPath("$.joinedCount").value(1))
+                .andExpect(jsonPath("$.memberNames[0]").value("김철수"))
+                .andExpect(jsonPath("$.closed").value(false));
+    }
+
+    @Test
+    @DisplayName("제목·카테고리가 없거나 인원이 범위를 벗어나면 400")
+    void invalidPostReturns400() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260061", "김철수");
+        mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"STUDY\",\"title\":\" \",\"maxMembers\":4}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("모임 제목을 입력해주세요."));
+        mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"제목\",\"maxMembers\":4}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("카테고리를 선택해주세요."));
+        mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"STUDY\",\"title\":\"제목\",\"maxMembers\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("승인하면 참여 인원과 멤버가 늘고, 인원이 차면 마감되어 더 지원·승인할 수 없다")
+    void capacityIsEnforced() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260062", "김철수");
+        MockHttpSession a = joinAndLogin("20260063", "이영희");
+        MockHttpSession b = joinAndLogin("20260064", "박민수");
+        MockHttpSession c = joinAndLogin("20260065", "최지우");
+        String id = mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"STUDY\",\"title\":\"2인 스터디\",\"maxMembers\":2}"))
+                .andReturn().getResponse().getContentAsString();
+        Long postId = Long.valueOf(id);
+
+        Long appA = apply(a, postId);
+        Long appB = apply(b, postId);
+
+        mockMvc.perform(put("/api/applications/{id}/status", appA).session(writer).param("status", "ACCEPTED"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/posts/{id}", postId).session(a))
+                .andExpect(jsonPath("$.joinedCount").value(2))
+                .andExpect(jsonPath("$.memberNames[1]").value("이영희"))
+                .andExpect(jsonPath("$.closed").value(true))
+                .andExpect(jsonPath("$.myApplicationStatus").value("ACCEPTED"));
+
+        // 가득 찬 뒤: 추가 승인 불가, 새 지원 불가
+        mockMvc.perform(put("/api/applications/{id}/status", appB).session(writer).param("status", "ACCEPTED"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("모집 인원이 가득 차서 더 승인할 수 없습니다."));
+        mockMvc.perform(post("/api/posts/{postId}/applications", postId).session(c)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"저도요\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("모집 인원이 가득 찬 모임입니다."));
+
+        // 참여 중인 인원보다 모집 인원을 줄일 수 없음 (2명 참여 중 → 1명 불가는 범위 검사에 먼저 걸림, 여기선 그대로 2 유지 가능)
+        mockMvc.perform(put("/api/posts/{id}", postId).session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"STUDY\",\"title\":\"2인 스터디\",\"maxMembers\":2}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("마감일이 지난 모임에는 지원할 수 없다")
+    void cannotApplyAfterDeadline() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260066", "김철수");
+        MockHttpSession applicant = joinAndLogin("20260067", "이영희");
+        String id = mockMvc.perform(post("/api/posts").session(writer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"STUDY\",\"title\":\"지난 모임\",\"maxMembers\":4,\"deadline\":\"2000-01-01\"}"))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.closed").value(true));
+        mockMvc.perform(post("/api/posts/{postId}/applications", id).session(applicant)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"늦었나요\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("모집 기간이 끝난 모임입니다."));
+    }
+
+    @Test
+    @DisplayName("북마크: 저장/취소, 목록의 bookmarked 표시, 비로그인 401, 글 삭제 시 함께 삭제")
+    void bookmarkFlow() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260070", "김철수");
+        MockHttpSession user = joinAndLogin("20260071", "이영희");
+        Long postId = createPost(writer, "자료구조 팀원 모집");
+
+        mockMvc.perform(put("/api/posts/{id}/bookmark", postId)).andExpect(status().isUnauthorized());
+
+        mockMvc.perform(put("/api/posts/{id}/bookmark", postId).session(user)).andExpect(status().isOk());
+        mockMvc.perform(put("/api/posts/{id}/bookmark", postId).session(user)).andExpect(status().isOk()); // 두 번 눌러도 OK
+
+        mockMvc.perform(get("/api/posts").session(user)).andExpect(jsonPath("$[0].bookmarked").value(true));
+        mockMvc.perform(get("/api/posts").session(writer)).andExpect(jsonPath("$[0].bookmarked").value(false));
+        mockMvc.perform(get("/api/posts")).andExpect(jsonPath("$[0].bookmarked").value(false)); // 비로그인
+        mockMvc.perform(get("/api/users/me/bookmarks").session(user)).andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(delete("/api/posts/{id}/bookmark", postId).session(user)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/me/bookmarks").session(user)).andExpect(jsonPath("$", hasSize(0)));
+
+        // 북마크된 글도 삭제 가능 (외래키 오류 없이)
+        mockMvc.perform(put("/api/posts/{id}/bookmark", postId).session(user)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/posts/{id}", postId).session(writer)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/me/bookmarks").session(user)).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("내 활동: 내가 만든 모임, 지원한 모임과 상태")
+    void myActivity() throws Exception {
+        MockHttpSession writer = joinAndLogin("20260080", "김철수");
+        MockHttpSession applicant = joinAndLogin("20260081", "이영희");
+        Long postId = createPost(writer, "자료구조 팀원 모집");
+        apply(applicant, postId);
+
+        mockMvc.perform(get("/api/users/me/posts").session(writer))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("자료구조 팀원 모집"));
+        mockMvc.perform(get("/api/users/me/applications").session(applicant))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].postId").value(postId))
+                .andExpect(jsonPath("$[0].postTitle").value("자료구조 팀원 모집"))
+                .andExpect(jsonPath("$[0].status").value("PENDING"));
+        mockMvc.perform(get("/api/users/me/posts")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("커뮤니티 현황: 회원 수, 오늘/이번 주 통계, 최근 활동, 이번 주 인기 모임")
+    void communitySummary() throws Exception {
+        mockMvc.perform(get("/api/community/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberCount").value(0))
+                .andExpect(jsonPath("$.weeklyPick").doesNotExist());
+
+        MockHttpSession writer = joinAndLogin("20260090", "김철수");
+        MockHttpSession applicant = joinAndLogin("20260091", "이영희");
+        createPost(writer, "조용한 모임");
+        Long popular = createPost(writer, "인기 모임");
+        apply(applicant, popular);
+
+        mockMvc.perform(get("/api/community/summary"))
+                .andExpect(jsonPath("$.memberCount").value(2))
+                .andExpect(jsonPath("$.postsToday").value(2))
+                .andExpect(jsonPath("$.postsThisWeek").value(2))
+                .andExpect(jsonPath("$.applicationsThisWeek").value(1))
+                .andExpect(jsonPath("$.recentActivities", hasSize(3)))
+                .andExpect(jsonPath("$.recentActivities[0].type").value("APPLY"))
+                .andExpect(jsonPath("$.recentActivities[0].userName").value("이영희"))
+                .andExpect(jsonPath("$.weeklyPick.title").value("인기 모임"));
+    }
+
+    @Test
+    @DisplayName("회원가입 시 필수값이 없거나 비밀번호가 짧으면 400")
+    void invalidJoinReturns400() throws Exception {
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260099\",\"password\":\"pw1234\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("학번, 이름, 비밀번호를 모두 입력해주세요."));
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260099\",\"password\":\"12\",\"username\":\"홍길동\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호는 4자 이상으로 입력해주세요."));
+    }
+
     // ===== 화면 =====
 
     @Test
-    @DisplayName("/login, /posts 화면이 정상적으로 열린다")
+    @DisplayName("홈/로그인/회원가입 화면과 정적 파일이 열리고, 예전 /posts 는 홈으로 이동한다")
     void viewPages() throws Exception {
-        mockMvc.perform(get("/login"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("login"));
+        mockMvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("home"));
+        mockMvc.perform(get("/login")).andExpect(status().isOk()).andExpect(view().name("login"));
+        mockMvc.perform(get("/signup")).andExpect(status().isOk()).andExpect(view().name("signup"));
+        mockMvc.perform(get("/posts")).andExpect(redirectedUrl("/"));
 
-        mockMvc.perform(get("/posts"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("posts"));
+        mockMvc.perform(get("/css/gatherly.css")).andExpect(status().isOk());
+        for (String js : new String[]{"icons", "common", "home-cards", "home-modals", "home"}) {
+            mockMvc.perform(get("/js/" + js + ".js")).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    @DisplayName("이미 로그인했으면 로그인/회원가입 화면 대신 홈으로 이동한다")
+    void loggedInUserSkipsAuthPages() throws Exception {
+        MockHttpSession session = joinAndLogin("20260100", "홍길동");
+        mockMvc.perform(get("/login").session(session)).andExpect(redirectedUrl("/"));
+        mockMvc.perform(get("/signup").session(session)).andExpect(redirectedUrl("/"));
     }
 }

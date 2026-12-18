@@ -38,6 +38,12 @@ public class TeamApplicationService {
         if (applicationRepository.existsByTeamPostIdAndApplicantId(postId, loginUserId)) {
             throw new DuplicateException("이미 지원한 모집글입니다.");
         }
+        if (post.isDeadlinePassed()) {
+            throw new IllegalArgumentException("모집 기간이 끝난 모임입니다.");
+        }
+        if (isFull(post)) {
+            throw new IllegalArgumentException("모집 인원이 가득 찬 모임입니다.");
+        }
 
         TeamApplication application = new TeamApplication(post, user, requestDto.getMessage());
         return applicationRepository.save(application).getId();
@@ -71,7 +77,19 @@ public class TeamApplicationService {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("잘못된 상태 값입니다: " + statusStr + " (PENDING, ACCEPTED, REJECTED 중 하나)");
         }
+        // 새로 승인할 때 인원이 이미 가득 찼으면 막음 (작성자 포함 maxMembers 명까지)
+        if (status == TeamApplication.ApplicationStatus.ACCEPTED
+                && application.getStatus() != TeamApplication.ApplicationStatus.ACCEPTED
+                && isFull(application.getTeamPost())) {
+            throw new IllegalArgumentException("모집 인원이 가득 차서 더 승인할 수 없습니다.");
+        }
         application.setStatus(status);
+    }
+
+    // 현재 인원(작성자 1 + 승인된 지원자)이 최대 인원에 도달했는지
+    private boolean isFull(TeamPost post) {
+        long joined = 1 + applicationRepository.countByTeamPostIdAndStatus(post.getId(), TeamApplication.ApplicationStatus.ACCEPTED);
+        return joined >= post.getMaxMembers();
     }
 
     private TeamPost findPost(Long postId) {

@@ -23,6 +23,12 @@ public class UserService {
 
     @Transactional
     public Long join(UserJoinRequestDto requestDto) {
+        if (isBlank(requestDto.getStudentId()) || isBlank(requestDto.getUsername()) || isBlank(requestDto.getPassword())) {
+            throw new IllegalArgumentException("학번, 이름, 비밀번호를 모두 입력해주세요.");
+        }
+        if (requestDto.getPassword().length() < 4) {
+            throw new IllegalArgumentException("비밀번호는 4자 이상으로 입력해주세요.");
+        }
         // 중복 학번 체크
         userRepository.findByStudentId(requestDto.getStudentId())
                 .ifPresent(m -> {
@@ -58,5 +64,9 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("해당 유저가 존재하지 않습니다. id=" + userId));
         return new UserResponseDto(user);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

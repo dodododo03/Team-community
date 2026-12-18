@@ -1,5 +1,6 @@
 package com.example.dormcommunity.entity;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -30,6 +31,8 @@ public class TeamApplication {
 
     // 올바른 예 (어노테이션 없이 타입만 선언)
     private String message; //지원 한마디 각오
+
+    private LocalDateTime createdAt = LocalDateTime.now(); // 작성 시각
 
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status = ApplicationStatus.PENDING;

@@ -24,6 +24,9 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
         HttpSession session = request.getSession(false); // 세션이 없으면 새로 만들지 않음
         Object userId = session != null ? session.getAttribute(SessionConst.LOGIN_USER_ID) : null;
+        if (userId == null && !parameter.getParameterAnnotation(LoginUser.class).required()) {
+            return null;
+        }
         if (userId == null) {
             throw new UnauthorizedException("로그인이 필요합니다.");
         }

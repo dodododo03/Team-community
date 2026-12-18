@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fbfaf7">
+  <title>회원가입 — gatherly</title>
+  <link rel="icon" href="/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/gatherly.css">
+</head>
+<body>
+<main class="auth-page">
+  <section class="auth-card">
+    <a href="/" class="brand-lockup" aria-label="Gatherly 홈">
+      <span class="brand-mark" aria-hidden="true"><span class="mark-bubble mark-coral"></span><span class="mark-bubble mark-mint"></span></span>
+      <span class="brand-word">gatherly</span>
+    </a>
+    <h1>같이할 준비, 되셨나요?</h1>
+    <p class="auth-intro">학번으로 가입하면 모임을 만들고 지원할 수 있어요.</p>
+
+    <form id="signupForm" novalidate>
+      <label>학번
+        <input type="text" id="studentId" autocomplete="username" placeholder="예: 20260001" required>
+      </label>
+      <label>이름
+        <input type="text" id="username" autocomplete="name" placeholder="모임에서 보일 이름" required>
+      </label>
+      <label>전공 <span class="optional">선택</span>
+        <input type="text" id="major" placeholder="예: 컴퓨터공학부">
+      </label>
+      <label>비밀번호
+        <input type="password" id="password" autocomplete="new-password" placeholder="4자 이상" required>
+      </label>
+      <label>비밀번호 확인
+        <input type="password" id="passwordConfirm" autocomplete="new-password" placeholder="한 번 더 입력" required>
+      </label>
+      <p class="form-error" id="formError" role="alert"></p>
+      <button type="submit" class="primary-button" id="submitButton">가입하고 시작하기</button>
+    </form>
+
+    <p class="auth-switch">이미 회원이신가요?<a href="/login" id="loginLink">로그인</a></p>
+  </section>
+</main>
+
+<script src="/js/icons.js"></script>
+<script src="/js/common.js"></script>
+<script>
+  const form = document.getElementById("signupForm");
+  const errorBox = document.getElementById("formError");
+  const submitButton = document.getElementById("submitButton");
+  document.getElementById("loginLink").href = "/login" + location.search;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = (id) => document.getElementById(id).value;
+    const body = {
+      studentId: value("studentId").trim(),
+      username: value("username").trim(),
+      major: value("major").trim() || null,
+      password: value("password"),
+    };
+
+    if (!body.studentId || !body.username || !body.password) {
+      errorBox.textContent = "학번, 이름, 비밀번호를 입력해주세요.";
+      return;
+    }
+    if (body.password.length < 4) {
+      errorBox.textContent = "비밀번호는 4자 이상으로 입력해주세요.";
+      return;
+    }
+    if (body.password !== value("passwordConfirm")) {
+      errorBox.textContent = "비밀번호 확인이 일치하지 않아요.";
+      return;
+    }
+
+    errorBox.textContent = "";
+    submitButton.disabled = true;
+    try {
+      await api("POST", "/api/users/join", body);
+      // 가입하면 바로 로그인까지
+      await api("POST", "/api/users/login", { studentId: body.studentId, password: body.password });
+      location.href = safeNextPath();
+    } catch (error) {
+      errorBox.textContent = error instanceof ApiError ? error.message : "네트워크 오류가 발생했어요.";
+      submitButton.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

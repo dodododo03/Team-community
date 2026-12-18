@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="팀플부터 주말 취미까지, 같이하면 더 가벼워지는 일들을 위한 커뮤니티 Gatherly">
+  <title>gatherly — 같이할 사람을 찾는 커뮤니티</title>
+  <link rel="icon" href="/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/gatherly.css">
+</head>
+<body>
+<!-- 원본 gatherly Home 화면 구조를 그대로 옮김. id 가 붙은 곳은 home.js 가 서버 데이터로 채운다. -->
+<div class="app-shell">
+  <div class="top-banner">
+    <span><span data-icon="sparkles" data-size="14"></span> 오늘 새로 올라온 모임 <strong id="postsToday">0개</strong></span>
+    <span class="banner-detail">이번 주, 같이 해볼래요?</span>
+  </div>
+
+  <header class="site-header">
+    <a class="logo-link" href="#top">
+      <div class="brand-lockup" aria-label="Gatherly 홈">
+        <span class="brand-mark" aria-hidden="true"><span class="mark-bubble mark-coral"></span><span class="mark-bubble mark-mint"></span></span>
+        <span class="brand-word">gatherly</span>
+      </div>
+    </a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <a class="nav-link active" href="#discover">모임 둘러보기</a>
+      <a class="nav-link" href="#activity" id="navActivity">내 활동</a>
+      <a class="nav-link" href="#community">커뮤니티</a>
+    </nav>
+    <div class="header-actions" id="headerActions">
+      <button class="primary-button header-create" data-action="create">
+        <span data-icon="plus" data-size="16"></span>모임 만들기
+      </button>
+      <!-- 로그인 버튼 또는 프로필 버튼이 여기에 들어감 -->
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-section container">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> CAMPUS COMMUNITY, GATHERLY</span>
+        <h1>혼자 고민하지 말고,<br><em>우리 팀</em>을 찾아보세요.</h1>
+        <p>팀플부터 주말 취미까지, 같이하면 더 가벼워지는 일들을 위한 커뮤니티.</p>
+        <div class="hero-actions">
+          <a class="primary-button hero-button" href="#discover">모임 찾아보기 <span data-icon="arrow-right" data-size="17"></span></a>
+          <button class="secondary-button" data-action="create"><span data-icon="plus" data-size="17"></span> 직접 만들기</button>
+        </div>
+        <div class="trust-row">
+          <div class="mini-avatars" id="trustAvatars"></div>
+          <span><strong id="memberCount">0명</strong>이 함께하고 있어요</span>
+        </div>
+      </div>
+
+      <div class="hero-feature" aria-label="이번 주 인기 모임">
+        <div class="feature-orbit orbit-one"></div>
+        <div class="feature-orbit orbit-two"></div>
+        <div class="floating-note note-top"><span data-icon="star" data-size="14"></span> 이번 주 인기</div>
+        <div class="feature-card" id="weeklyPick">
+          <!-- 이번 주 인기 모임 (home.js) -->
+        </div>
+        <div class="floating-note note-bottom" id="weeklyPickPlace"><span data-icon="map-pin" data-size="14"></span> <span>장소 협의 중</span></div>
+      </div>
+    </section>
+
+    <section class="discover-section container" id="discover">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">FIND YOUR PEOPLE</span>
+          <h2>지금 모집 중인 모임</h2>
+        </div>
+        <button class="view-all-button" id="viewAllButton">전체 보기 <span data-icon="arrow-right" data-size="16"></span></button>
+      </div>
+
+      <div class="category-row" role="tablist" aria-label="모임 카테고리" id="categoryRow"></div>
+
+      <div class="content-grid">
+        <div class="feed-column">
+          <div class="feed-toolbar">
+            <div class="search-box">
+              <span data-icon="search" data-size="18"></span>
+              <input id="searchInput" placeholder="모임 이름, 장소, 키워드로 찾아보세요" aria-label="모임 검색">
+              <button class="clear-search" id="clearSearch" aria-label="검색어 지우기" hidden><span data-icon="x" data-size="15"></span></button>
+            </div>
+            <div class="toolbar-right">
+              <button class="filter-button" id="openOnlyButton" aria-pressed="false">
+                <span data-icon="check" data-size="16"></span>모집 중만
+              </button>
+              <label class="sort-select">
+                <span class="sr-only">정렬</span>
+                <select id="sortSelect">
+                  <option>추천순</option>
+                  <option>새로 올라온 순</option>
+                  <option>마감 임박순</option>
+                </select>
+                <span data-icon="chevron-down" data-size="15"></span>
+              </label>
+            </div>
+          </div>
+          <div class="result-caption">
+            <span><strong id="resultCount">0</strong>개의 모임이 있어요</span>
+            <span class="live-caption"><span class="live-dot"></span>실시간 업데이트</span>
+          </div>
+          <div class="groups-list" id="groupsList">
+            <div class="loading-state">모임을 불러오는 중이에요…</div>
+          </div>
+        </div>
+
+        <aside class="community-rail" id="community">
+          <div class="rail-block activity-block">
+            <div class="rail-heading">
+              <div>
+                <span class="eyebrow">COMMUNITY PULSE</span>
+                <h3>이번 주 커뮤니티</h3>
+              </div>
+            </div>
+            <div class="stat-pair">
+              <div><strong id="postsThisWeek">0</strong><span>새로 만들어진 모임</span></div>
+              <div><strong id="applicationsThisWeek">0</strong><span>이번 주 참여 신청</span></div>
+            </div>
+            <div class="activity-list" id="activityList"></div>
+          </div>
+          <div class="rail-block prompt-block">
+            <div class="prompt-icon"><span data-icon="message-circle" data-size="19"></span></div>
+            <h3>이번 주,<br><span>같이 해볼래요?</span></h3>
+            <p>찾는 모임이 없다면<br>먼저 시작해도 좋아요.</p>
+            <button class="dark-button" data-action="create">모임 만들기 <span data-icon="arrow-right" data-size="15"></span></button>
+          </div>
+          <div class="rail-block tip-block">
+            <div class="tip-icon"><span data-icon="sparkles" data-size="17"></span></div>
+            <p><strong>TIP</strong> 소개가 구체적일수록<br>더 잘 맞는 팀원을 만나요.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand-lockup" aria-label="Gatherly">
+        <span class="brand-mark" aria-hidden="true"><span class="mark-bubble mark-coral"></span><span class="mark-bubble mark-mint"></span></span>
+        <span class="brand-word">gatherly</span>
+      </div>
+      <span>같이해야 할 일을, 같이할 사람과.</span>
+      <span class="footer-copy">© 2026 gatherly</span>
+    </div>
+  </footer>
+</div>
+
+<!-- 모달(모임 만들기/상세/내 활동)이 열리는 자리 -->
+<div id="modalRoot"></div>
+
+<script src="/js/icons.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/home-cards.js"></script>
+<script src="/js/home-modals.js"></script>
+<script src="/js/home.js"></script>
+</body>
+</html>
