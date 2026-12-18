@@ -6,6 +6,7 @@ import com.example.dormcommunity.entity.TeamPost;
 import com.example.dormcommunity.repository.CommentRepository;
 import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
+import com.example.dormcommunity.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,7 +59,7 @@ public class TeamPostService {
     // 4. 게시글 상세 조회
     public TeamPostResponseDto getPostById(Long id) {
         TeamPost post = teamPostRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다. id=" + id));
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + id));
         return new TeamPostResponseDto(post);
     }
 
@@ -66,7 +67,7 @@ public class TeamPostService {
     @Transactional
     public Long updatePost(Long id, TeamPostCreateRequestDto requestDto) {
         TeamPost post = teamPostRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다."));
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + id));
 
         post.update(requestDto.getTitle(), requestDto.getContent(), requestDto.getLectureName(), requestDto.getMaxMembers());
 
@@ -79,7 +80,7 @@ public class TeamPostService {
     @Transactional
     public void deletePost(Long id){
         TeamPost post = teamPostRepository.findById(id)
-                .orElseThrow(()-> new IllegalArgumentException("해당 게시글이 존재하지 않습니다."));
+                .orElseThrow(()-> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + id));
 
         commentRepository.deleteByTeamPostId(id);
         teamApplicationRepository.deleteByTeamPostId(id);

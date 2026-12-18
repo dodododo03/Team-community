@@ -7,6 +7,7 @@ import com.example.dormcommunity.entity.Comment;
 import com.example.dormcommunity.entity.TeamPost;
 import com.example.dormcommunity.repository.CommentRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
+import com.example.dormcommunity.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +25,7 @@ public class CommentService {
     @Transactional
     public Long createComment(Long postId, CommentRequestDto requestDto) {
         TeamPost post = teamPostRepository.findById(postId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다!"));
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + postId));
         Comment comment = new Comment(requestDto.getContent(), requestDto.getAuthor(), post);
         Comment saveComment = commentRepository.save(comment);
         return saveComment.getId();

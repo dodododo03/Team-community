@@ -7,6 +7,7 @@ import com.example.dormcommunity.entity.User;
 import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
 import com.example.dormcommunity.repository.UserRepository;
+import com.example.dormcommunity.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +28,10 @@ public class TeamApplicationService {
     @Transactional
     public Long applyTeam(Long postId, TeamApplicationRequestDto requestDto) {
         TeamPost post = teamPostRepository.findById(postId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 게시글이 존재하지 않습니다. id=" + postId));
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + postId));
 
         User user = userRepository.findById(requestDto.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("해당 유저가 존재하지 않습니다. id=" + requestDto.getUserId()));
+                .orElseThrow(() -> new NotFoundException("해당 유저가 존재하지 않습니다. id=" + requestDto.getUserId()));
 
         TeamApplication application = new TeamApplication();
         application.setTeamPost(post);
@@ -55,9 +56,14 @@ public class TeamApplicationService {
     @Transactional
     public void updateApplicationStatus(Long applicationId, String statusStr) {
         TeamApplication application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 지원 내역이 존재하지 않습니다. id=" + applicationId));
+                .orElseThrow(() -> new NotFoundException("해당 지원 내역이 존재하지 않습니다. id=" + applicationId));
 
-        TeamApplication.ApplicationStatus status = TeamApplication.ApplicationStatus.valueOf(statusStr.toUpperCase());
+        TeamApplication.ApplicationStatus status;
+        try {
+            status = TeamApplication.ApplicationStatus.valueOf(statusStr.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("잘못된 상태 값입니다: " + statusStr + " (PENDING, ACCEPTED, REJECTED 중 하나)");
+        }
         application.setStatus(status);
     }
 }

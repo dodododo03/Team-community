@@ -4,6 +4,8 @@ import com.example.dormcommunity.dto.UserJoinRequestDto;
 import com.example.dormcommunity.dto.UserLoginRequestDto;
 import com.example.dormcommunity.entity.User;
 import com.example.dormcommunity.repository.UserRepository;
+import com.example.dormcommunity.exception.DuplicateException;
+import com.example.dormcommunity.exception.LoginFailedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,7 +24,7 @@ public class UserService {
         // 중복 학번 체크
         userRepository.findByStudentId(requestDto.getStudentId())
                 .ifPresent(m -> {
-                    throw new IllegalStateException("이미 존재하는 학번입니다.");
+                    throw new DuplicateException("이미 존재하는 학번입니다.");
                 });
 
         User user = new User();
@@ -37,11 +39,12 @@ public class UserService {
     }
     public Long login(UserLoginRequestDto requestDto) {
         User user = userRepository.findByStudentId(requestDto.getStudentId())
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 학번입니다."));
+                // 학번이 없는지 비밀번호가 틀렸는지 구분해서 알려주면 가입된 학번을 알아낼 수 있으므로 같은 메시지 사용
+                .orElseThrow(() -> new LoginFailedException("학번 또는 비밀번호가 일치하지 않습니다."));
 
         // 입력한 비밀번호와 저장된 해시를 비교
         if (!passwordEncoder.matches(requestDto.getPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+            throw new LoginFailedException("학번 또는 비밀번호가 일치하지 않습니다.");
         }
 
         return user.getId();

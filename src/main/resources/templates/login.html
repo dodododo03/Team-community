@@ -140,7 +140,9 @@ input:focus-visible{
                 alert('로그인 성공!');
                 window.location.href = '/posts'; // 로그인 성공 시 게시판 목록으로 이동
             } else {
-                alert('로그인 실패: 학번 또는 비밀번호를 확인해주세요.');
+                // 서버가 보내준 에러 메시지를 그대로 보여줌 (형식이 다르면 기본 메시지)
+                const error = await response.json().catch(() => null);
+                alert('로그인 실패: ' + (error?.message ?? '학번 또는 비밀번호를 확인해주세요.'));
             }
         } catch (error) {
             console.error('Error:', error);

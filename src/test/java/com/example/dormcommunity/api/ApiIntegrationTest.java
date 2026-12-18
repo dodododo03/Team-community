@@ -4,9 +4,7 @@ import com.example.dormcommunity.repository.CommentRepository;
 import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
 import com.example.dormcommunity.repository.UserRepository;
-import com.example.dormcommunity.dto.UserLoginRequestDto;
 import com.example.dormcommunity.entity.User;
-import com.example.dormcommunity.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -35,7 +32,6 @@ class ApiIntegrationTest {
     @Autowired CommentRepository commentRepository;
     @Autowired TeamApplicationRepository teamApplicationRepository;
     @Autowired UserRepository userRepository;
-    @Autowired UserService userService;
 
     @BeforeEach
     void cleanUp() {
@@ -194,17 +190,82 @@ class ApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("틀린 비밀번호로 로그인하면 거부된다")
+    @DisplayName("틀린 비밀번호로 로그인하면 401과 에러 메시지가 반환된다")
     void loginWithWrongPasswordFails() throws Exception {
         joinUser("20260005");
 
-        UserLoginRequestDto wrong = new UserLoginRequestDto();
-        wrong.setStudentId("20260005");
-        wrong.setPassword("wrong-pw");
+        mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260005\",\"password\":\"wrong-pw\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("학번 또는 비밀번호가 일치하지 않습니다."));
+    }
 
-        assertThatThrownBy(() -> userService.login(wrong))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("비밀번호가 일치하지 않습니다.");
+    @Test
+    @DisplayName("없는 학번으로 로그인해도 같은 401 메시지가 반환된다")
+    void loginWithUnknownStudentIdFails() throws Exception {
+        mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"99999999\",\"password\":\"pw1234\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("학번 또는 비밀번호가 일치하지 않습니다."));
+    }
+
+    @Test
+    @DisplayName("이미 가입된 학번으로 가입하면 409가 반환된다")
+    void duplicateJoinReturnsConflict() throws Exception {
+        joinUser("20260006");
+
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260006\",\"password\":\"pw\",\"username\":\"김철수\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 존재하는 학번입니다."));
+    }
+
+    @Test
+    @DisplayName("없는 게시글을 조회/수정/삭제하거나 댓글·지원하면 404가 반환된다")
+    void missingPostReturnsNotFound() throws Exception {
+        mockMvc.perform(get("/api/posts/9999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("해당 게시글이 존재하지 않습니다. id=9999"));
+        mockMvc.perform(delete("/api/posts/9999"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/posts/9999/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"댓글\",\"author\":\"홍길동\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/applications/9999/status").param("status", "ACCEPTED"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("잘못된 요청 값은 400이 반환된다")
+    void badRequestsReturn400() throws Exception {
+        Long postId = createPost("팀원 구해요", "홍길동");
+        Long userId = joinUser("20260007");
+        String appId = mockMvc.perform(post("/api/posts/" + postId + "/applications").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":" + userId + ",\"message\":\"열심히 할게요\"}"))
+                .andReturn().getResponse().getContentAsString();
+
+        // 존재하지 않는 지원 상태
+        mockMvc.perform(put("/api/applications/" + appId + "/status").param("status", "MAYBE"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("잘못된 상태 값입니다: MAYBE (PENDING, ACCEPTED, REJECTED 중 하나)"));
+        // 깨진 JSON
+        mockMvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON).content("{broken"))
+                .andExpect(status().isBadRequest());
+        // 필수 파라미터 누락
+        mockMvc.perform(get("/api/posts/search"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("필수 파라미터가 없습니다: lectureName"));
+        // 경로 변수 타입 불일치
+        mockMvc.perform(get("/api/posts/abc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("없는 URL은 500이 아니라 404가 반환된다")
+    void unknownUrlReturnsNotFound() throws Exception {
+        mockMvc.perform(get("/api/does-not-exist"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
