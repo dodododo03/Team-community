@@ -2,10 +2,12 @@ package com.example.dormcommunity.service;
 
 import com.example.dormcommunity.dto.UserJoinRequestDto;
 import com.example.dormcommunity.dto.UserLoginRequestDto;
+import com.example.dormcommunity.dto.UserResponseDto;
 import com.example.dormcommunity.entity.User;
 import com.example.dormcommunity.repository.UserRepository;
 import com.example.dormcommunity.exception.DuplicateException;
 import com.example.dormcommunity.exception.LoginFailedException;
+import com.example.dormcommunity.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -49,5 +51,12 @@ public class UserService {
 
         return user.getId();
 
+    }
+
+    // 내 정보 조회
+    public UserResponseDto getUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("해당 유저가 존재하지 않습니다. id=" + userId));
+        return new UserResponseDto(user);
     }
 }

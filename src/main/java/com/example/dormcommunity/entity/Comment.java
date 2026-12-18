@@ -1,4 +1,5 @@
 package com.example.dormcommunity.entity;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -9,21 +10,23 @@ import lombok.NoArgsConstructor;
 public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private  Long id; //id
+    private Long id; //id
 
     @Column(nullable = false)
-    private String content; //글 내용
+    private String content; //댓글 내용
 
-    @Column(nullable = false)
-    private String author; //작성자
+    // 작성자: 로그인한 회원과 연결
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "writer_id")
+    private User writer;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name ="team_post_id" )
+    @JoinColumn(name = "team_post_id")
     private TeamPost teamPost;
 
-    public  Comment(String content, String author, TeamPost teamPost){
-        this.content=content;
-        this.author = author;
+    public Comment(String content, User writer, TeamPost teamPost) {
+        this.content = content;
+        this.writer = writer;
         this.teamPost = teamPost;
     }
 }

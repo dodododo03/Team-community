@@ -14,3 +14,11 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+server:
+  servlet:
+    session:
+      timeout: 30m          # 30분 동안 요청이 없으면 자동 로그아웃
+      cookie:
+        http-only: true     # 자바스크립트에서 세션 쿠키를 읽지 못하게 (XSS로 세션 탈취 방지)
+        same-site: lax      # 다른 사이트에서 보낸 요청에는 쿠키를 붙이지 않음 (CSRF 완화)

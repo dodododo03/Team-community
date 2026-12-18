@@ -1,18 +1,21 @@
 package com.example.dormcommunity.dto;
 
-
 import com.example.dormcommunity.entity.Comment;
+import com.example.dormcommunity.entity.User;
 import lombok.Getter;
+
 @Getter
 public class CommentResponseDto {
-    private Long id;
-    private String content;
-    private String author; //작성자
+    private final Long id;
+    private final String content;
+    private final String author;  //작성자 이름
+    private final Long authorId;  //작성자 회원 id
 
-    public CommentResponseDto(Comment comment){
+    public CommentResponseDto(Comment comment) {
         this.id = comment.getId();
         this.content = comment.getContent();
-        this.author = comment.getAuthor();
+        User writer = comment.getWriter();
+        this.author = writer != null ? writer.getUsername() : "알 수 없음";
+        this.authorId = writer != null ? writer.getId() : null;
     }
-
 }
