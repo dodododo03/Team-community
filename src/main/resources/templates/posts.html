@@ -83,17 +83,28 @@ h2{
           if (response.ok) {
               const posts = await response.json();
               const postList = document.getElementById('postList');
-              postList.innerHTML = '';
+              postList.replaceChildren(); // 기존 목록 비우기
 
+              // 사용자가 입력한 값(제목, 작성자)은 innerHTML 이 아닌 textContent 로 넣는다.
+              // innerHTML 에 넣으면 제목에 <script>, <img onerror=...> 같은 HTML 이 들어왔을 때
+              // 다른 사람 브라우저에서 그대로 실행된다 (XSS). textContent 는 항상 글자로만 표시된다.
               posts.forEach(post => {
                   const li = document.createElement('li');
                   li.className = 'post-item';
-                  li.innerHTML = `
-                      <div>
-                          <a href="#" class="post-title">${post.title}</a>
-                          <p style="margin: 5px 0 0; color: #666; font-size: 14px;">작성자: ${post.author}</p>
-                      </div>
-                  `;
+
+                  const div = document.createElement('div');
+
+                  const title = document.createElement('a');
+                  title.href = '#';
+                  title.className = 'post-title';
+                  title.textContent = post.title;
+
+                  const author = document.createElement('p');
+                  author.style.cssText = 'margin: 5px 0 0; color: #666; font-size: 14px;';
+                  author.textContent = '작성자: ' + post.author;
+
+                  div.append(title, author);
+                  li.appendChild(div);
                   postList.appendChild(li);
               });
           } else {
