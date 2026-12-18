@@ -4,6 +4,9 @@ import com.example.dormcommunity.repository.CommentRepository;
 import com.example.dormcommunity.repository.TeamApplicationRepository;
 import com.example.dormcommunity.repository.TeamPostRepository;
 import com.example.dormcommunity.repository.UserRepository;
+import com.example.dormcommunity.dto.UserLoginRequestDto;
+import com.example.dormcommunity.entity.User;
+import com.example.dormcommunity.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -31,6 +35,7 @@ class ApiIntegrationTest {
     @Autowired CommentRepository commentRepository;
     @Autowired TeamApplicationRepository teamApplicationRepository;
     @Autowired UserRepository userRepository;
+    @Autowired UserService userService;
 
     @BeforeEach
     void cleanUp() {
@@ -176,6 +181,30 @@ class ApiIntegrationTest {
                         .content("{\"studentId\":\"20260003\",\"password\":\"pw1234\"}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(String.valueOf(userId)));
+    }
+
+    @Test
+    @DisplayName("비밀번호는 평문이 아닌 BCrypt 해시로 저장된다")
+    void passwordIsStoredHashed() throws Exception {
+        Long userId = joinUser("20260004");
+
+        User saved = userRepository.findById(userId).orElseThrow();
+        assertThat(saved.getPassword()).isNotEqualTo("pw1234");
+        assertThat(saved.getPassword()).startsWith("$2"); // BCrypt 해시 형식
+    }
+
+    @Test
+    @DisplayName("틀린 비밀번호로 로그인하면 거부된다")
+    void loginWithWrongPasswordFails() throws Exception {
+        joinUser("20260005");
+
+        UserLoginRequestDto wrong = new UserLoginRequestDto();
+        wrong.setStudentId("20260005");
+        wrong.setPassword("wrong-pw");
+
+        assertThatThrownBy(() -> userService.login(wrong))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("비밀번호가 일치하지 않습니다.");
     }
 
     @Test

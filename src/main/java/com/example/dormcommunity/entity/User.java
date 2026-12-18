@@ -21,10 +21,10 @@ public class User {
     private String studentId; // 학번 (예: 20260000)
 
     @Column(nullable = false)
-    private String password; // 이름 (예: 홍길동)
+    private String password; // 비밀번호 (BCrypt 해시로 저장)
 
     @Column(nullable = false)
-    private String username;
+    private String username; // 이름 (예: 홍길동)
 
     private String major; // 전공 (예: 컴퓨터공학부)
 }

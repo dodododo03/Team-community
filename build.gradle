@@ -44,6 +44,9 @@ dependencies {
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
+    // 비밀번호 암호화 (BCrypt) - Spring Security 전체가 아닌 암호화 모듈만 사용
+    implementation 'org.springframework.security:spring-security-crypto'
+
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'com.h2database:h2' // 테스트용 인메모리 DB (MySQL 없이 테스트 실행)

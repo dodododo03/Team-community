@@ -5,6 +5,7 @@ import com.example.dormcommunity.dto.UserLoginRequestDto;
 import com.example.dormcommunity.entity.User;
 import com.example.dormcommunity.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public Long join(UserJoinRequestDto requestDto) {
@@ -25,7 +27,7 @@ public class UserService {
 
         User user = new User();
         user.setStudentId(requestDto.getStudentId());
-        user.setPassword(requestDto.getPassword());
+        user.setPassword(passwordEncoder.encode(requestDto.getPassword())); // 평문 대신 BCrypt 해시 저장
         user.setUsername(requestDto.getUsername());
         user.setMajor(requestDto.getMajor());
 
@@ -37,7 +39,8 @@ public class UserService {
         User user = userRepository.findByStudentId(requestDto.getStudentId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 학번입니다."));
 
-        if (!user.getPassword().equals(requestDto.getPassword())) {
+        // 입력한 비밀번호와 저장된 해시를 비교
+        if (!passwordEncoder.matches(requestDto.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
