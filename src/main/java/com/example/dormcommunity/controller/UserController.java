@@ -18,10 +18,12 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     private final UserService userService;
 
-    //1. 회원가입
+    //1. 회원가입: 가입에 성공하면 바로 로그인 상태가 된다
+    // (가입 후 로그인을 따로 요청하면, 두 번째 요청만 실패했을 때 계정은 생겼는데 로그인이 안 된 상태가 됨)
     @PostMapping("/join")
-    public ResponseEntity<Long> join(@RequestBody UserJoinRequestDto requestDto) {
+    public ResponseEntity<Long> join(@RequestBody UserJoinRequestDto requestDto, HttpServletRequest request) {
         Long savedId = userService.join(requestDto);
+        startLoginSession(request, savedId);
         return ResponseEntity.ok(savedId);
     }
 
@@ -29,16 +31,18 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<Long> login(@RequestBody UserLoginRequestDto requestDto, HttpServletRequest request) {
         Long userId = userService.login(requestDto);
+        startLoginSession(request, userId);
+        return ResponseEntity.ok(userId);
+    }
 
-        // 로그인 전 세션을 버리고 새 세션 발급 (세션 고정 공격 방지)
+    // 로그인 전 세션을 버리고 새 세션 발급 (세션 고정 공격 방지)
+    private void startLoginSession(HttpServletRequest request, Long userId) {
         HttpSession oldSession = request.getSession(false);
         if (oldSession != null) {
             oldSession.invalidate();
         }
         HttpSession session = request.getSession(true);
         session.setAttribute(SessionConst.LOGIN_USER_ID, userId);
-
-        return ResponseEntity.ok(userId);
     }
 
     //3. 로그아웃: 세션 삭제

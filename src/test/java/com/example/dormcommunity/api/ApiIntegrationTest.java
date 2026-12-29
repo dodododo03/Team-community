@@ -150,6 +150,62 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.message").value("이미 존재하는 학번입니다."));
     }
 
+    @Test
+    @DisplayName("회원가입하면 바로 로그인 세션이 생긴다")
+    void joinStartsLoginSession() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/users/join")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260005\",\"password\":\"pw1234\",\"username\":\"홍길동\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        mockMvc.perform(get("/api/users/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.studentId").value("20260005"))
+                .andExpect(jsonPath("$.major").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("학번 앞뒤 공백은 제거되어, 공백만 다른 학번으로 중복 가입할 수 없고 공백 섞인 학번으로도 로그인된다")
+    void studentIdIsTrimmed() throws Exception {
+        joinUser("20260006", "홍길동");
+
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\" 20260006 \",\"password\":\"pw1234\",\"username\":\"김철수\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\" 20260006 \",\"password\":\"pw1234\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("잘못된 가입/로그인 입력은 400 과 알기 쉬운 메시지를 반환한다")
+    void invalidJoinAndLoginInput() throws Exception {
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"2026 0007\",\"password\":\"pw1234\",\"username\":\"홍길동\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("학번은 공백 없이 20자 이하로 입력해주세요."));
+
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260007\",\"password\":\"%s\",\"username\":\"홍길동\"}".formatted("a".repeat(73))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호가 너무 깁니다. (영문 기준 72자 이하)"));
+
+        mockMvc.perform(post("/api/users/join").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260007\",\"password\":\"pw\",\"username\":\"홍길동\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("학번과 비밀번호를 입력해주세요."));
+
+        joinUser("20260007", "홍길동");
+        mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"20260007\",\"password\":\"%s\"}".formatted("a".repeat(80))))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ===== 게시글 =====
 
     @Test

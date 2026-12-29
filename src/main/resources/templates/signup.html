@@ -20,13 +20,13 @@
 
     <form id="signupForm" novalidate>
       <label>학번
-        <input type="text" id="studentId" autocomplete="username" placeholder="예: 20260001" required>
+        <input type="text" id="studentId" maxlength="20" autocomplete="username" placeholder="예: 20260001" required>
       </label>
       <label>이름
-        <input type="text" id="username" autocomplete="name" placeholder="모임에서 보일 이름" required>
+        <input type="text" id="username" maxlength="30" autocomplete="name" placeholder="모임에서 보일 이름" required>
       </label>
       <label>전공 <span class="optional">선택</span>
-        <input type="text" id="major" placeholder="예: 컴퓨터공학부">
+        <input type="text" id="major" maxlength="50" placeholder="예: 컴퓨터공학부">
       </label>
       <label>비밀번호
         <input type="password" id="password" autocomplete="new-password" placeholder="4자 이상" required>
@@ -76,9 +76,8 @@
     errorBox.textContent = "";
     submitButton.disabled = true;
     try {
+      // 서버가 가입과 동시에 로그인 세션을 만들어준다
       await api("POST", "/api/users/join", body);
-      // 가입하면 바로 로그인까지
-      await api("POST", "/api/users/login", { studentId: body.studentId, password: body.password });
       location.href = safeNextPath();
     } catch (error) {
       errorBox.textContent = error instanceof ApiError ? error.message : "네트워크 오류가 발생했어요.";
