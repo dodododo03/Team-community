@@ -13,6 +13,7 @@ import com.example.dormcommunity.repository.TeamPostRepository;
 import com.example.dormcommunity.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -20,15 +21,18 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TeamApplicationService {
+    // 인원을 확인하고 저장하는 메서드는 글을 먼저 잠그고(findPostForUpdate) READ_COMMITTED 로 실행한다.
+    // MySQL 기본값(REPEATABLE READ)은 락을 기다린 뒤에도 트랜잭션 초반 시점의 데이터를 읽어서,
+    // 방금 다른 요청이 승인한 인원이 보이지 않을 수 있기 때문이다.
 
     private final TeamApplicationRepository applicationRepository;
     private final TeamPostRepository teamPostRepository;
     private final UserRepository userRepository;
 
     // 팀 지원하기 (지원자 = 로그인한 유저)
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Long applyTeam(Long postId, TeamApplicationRequestDto requestDto, Long loginUserId) {
-        TeamPost post = findPost(postId);
+        TeamPost post = findPostForUpdate(postId);
         User user = userRepository.findById(loginUserId)
                 .orElseThrow(() -> new NotFoundException("해당 유저가 존재하지 않습니다. id=" + loginUserId));
 
@@ -62,12 +66,16 @@ public class TeamApplicationService {
     }
 
     // 지원 상태 변경 (승인/거절, 글 작성자만 가능)
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateApplicationStatus(Long applicationId, String statusStr, Long loginUserId) {
+        // 지원서를 먼저 읽으면 락을 기다리는 동안 낡은 값이 되므로, 글을 잠근 다음에 읽는다
+        Long postId = applicationRepository.findTeamPostIdById(applicationId)
+                .orElseThrow(() -> applicationNotFound(applicationId));
+        TeamPost post = findPostForUpdate(postId);
         TeamApplication application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new NotFoundException("해당 지원 내역이 존재하지 않습니다. id=" + applicationId));
+                .orElseThrow(() -> applicationNotFound(applicationId));
 
-        if (!application.getTeamPost().isWrittenBy(loginUserId)) {
+        if (!post.isWrittenBy(loginUserId)) {
             throw new ForbiddenException("모집글 작성자만 지원을 승인하거나 거절할 수 있습니다.");
         }
 
@@ -80,7 +88,7 @@ public class TeamApplicationService {
         // 새로 승인할 때 인원이 이미 가득 찼으면 막음 (작성자 포함 maxMembers 명까지)
         if (status == TeamApplication.ApplicationStatus.ACCEPTED
                 && application.getStatus() != TeamApplication.ApplicationStatus.ACCEPTED
-                && isFull(application.getTeamPost())) {
+                && isFull(post)) {
             throw new IllegalArgumentException("모집 인원이 가득 차서 더 승인할 수 없습니다.");
         }
         application.setStatus(status);
@@ -90,6 +98,15 @@ public class TeamApplicationService {
     private boolean isFull(TeamPost post) {
         long joined = 1 + applicationRepository.countByTeamPostIdAndStatus(post.getId(), TeamApplication.ApplicationStatus.ACCEPTED);
         return joined >= post.getMaxMembers();
+    }
+
+    private NotFoundException applicationNotFound(Long applicationId) {
+        return new NotFoundException("해당 지원 내역이 존재하지 않습니다. id=" + applicationId);
+    }
+
+    private TeamPost findPostForUpdate(Long postId) {
+        return teamPostRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + postId));
     }
 
     private TeamPost findPost(Long postId) {

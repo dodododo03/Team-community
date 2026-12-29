@@ -10,11 +10,16 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface TeamApplicationRepository extends JpaRepository<TeamApplication, Long> {
     // 특정 모집글에 들어온 지원서 목록 조회 (지원자를 함께 가져옴)
     @EntityGraph(attributePaths = "applicant")
     List<TeamApplication> findByTeamPostId(Long teamPostId);
+
+    // 지원서가 달린 글의 id 만 조회 (지원서를 읽기 전에 글부터 잠그기 위해 사용)
+    @Query("select a.teamPost.id from TeamApplication a where a.id = :id")
+    Optional<Long> findTeamPostIdById(@Param("id") Long id);
 
     // 같은 글에 이미 지원했는지 확인
     boolean existsByTeamPostIdAndApplicantId(Long teamPostId, Long applicantId);

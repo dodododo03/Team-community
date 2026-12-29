@@ -14,6 +14,7 @@ import com.example.dormcommunity.repository.TeamPostRepository;
 import com.example.dormcommunity.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -71,9 +72,10 @@ public class TeamPostService {
     }
 
     //5. 게시글 수정 (작성자만 가능)
-    @Transactional
+    // 인원을 줄이는 도중 다른 지원이 승인되지 않도록 글을 잠그고 처리 (TeamApplicationService 설명 참고)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Long updatePost(Long id, TeamPostCreateRequestDto dto, Long loginUserId) {
-        TeamPost post = findPost(id);
+        TeamPost post = findPostForUpdate(id);
         checkWriter(post, loginUserId, "본인이 작성한 글만 수정할 수 있습니다.");
         validate(dto);
 
@@ -90,9 +92,9 @@ public class TeamPostService {
     }
 
     //6. 게시글 삭제 (작성자만 가능 / 댓글, 지원서, 북마크를 먼저 지워야 외래키 제약에 걸리지 않음)
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deletePost(Long id, Long loginUserId) {
-        TeamPost post = findPost(id);
+        TeamPost post = findPostForUpdate(id);
         checkWriter(post, loginUserId, "본인이 작성한 글만 삭제할 수 있습니다.");
 
         commentRepository.deleteByTeamPostId(id);
@@ -129,6 +131,11 @@ public class TeamPostService {
 
     private String contentOrDefault(String content) {
         return content == null || content.isBlank() ? DEFAULT_CONTENT : content.trim();
+    }
+
+    private TeamPost findPostForUpdate(Long id) {
+        return teamPostRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("해당 게시글이 존재하지 않습니다. id=" + id));
     }
 
     private TeamPost findPost(Long id) {

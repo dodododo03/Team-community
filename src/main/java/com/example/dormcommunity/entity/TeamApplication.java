@@ -8,7 +8,10 @@ import lombok.Setter;
 @Entity
 @Getter @Setter
 @NoArgsConstructor
-@Table(name = "team_applications")
+// 한 유저가 같은 글에 두 번 지원할 수 없도록 (team_post, user) 유니크
+@Table(name = "team_applications",
+        uniqueConstraints = @UniqueConstraint(name = "uk_team_applications_post_user",
+                columnNames = {"team_post_id", "user_id"}))
 public class TeamApplication {
 
     @Id
